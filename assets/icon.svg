@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0891b2"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">GG</text>
+  <rect width="64" height="64" rx="14" fill="#6cc24a"/>
+  <g stroke="#2a1a22" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M14 40 L10 30 L17 31 L15 21 L22 25 L24 15 L29 22 L34 13 L36 22 L42 17 L41 26 L46 30 L40 44 Z" fill="#4f3426"/>
+    <ellipse cx="38" cy="40" rx="15" ry="12" fill="#f3dcb5"/>
+    <path d="M50 37 L58 40 L50 43 Z" fill="#f3dcb5"/>
+    <circle cx="58" cy="40" r="2.5" fill="#1d1412"/>
+    <rect x="24" y="44" width="22" height="6" rx="3" fill="#ffd23f"/>
+  </g>
+  <circle cx="44" cy="36" r="2.2" fill="#1d1412"/>
 </svg>

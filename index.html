@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Hedgehog Heavy</title>
+  <link rel="icon" href="/assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="overlay"></canvas>
+  <div id="vignette"></div>
+  <div id="hurt-flash"></div>
+  <div id="lowhp"></div>
+  <div id="white-flash"></div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-tl">
+      <div class="hp-row">
+        <div class="hp-heart">♥</div>
+        <div class="bar hp-bar"><div id="hp-fill"></div><span id="hp-text">100 / 100</span></div>
+      </div>
+      <div class="roll-row"><div class="bar roll-bar"><div id="roll-fill"></div></div><span>ROLL</span><span id="shield-ico" class="hidden">🌰</span></div>
+      <div id="perk-chips"></div>
+    </div>
+    <div class="hud-top">
+      <div id="area-name">The Veggie Patch</div>
+      <div id="wave-text">WAVE 1 / 10</div>
+      <div class="bar wave-bar"><div id="wave-fill"></div></div>
+    </div>
+    <div id="boss-bar" class="hidden">
+      <div id="boss-name">Big Wobbles</div>
+      <div class="bar"><div id="boss-fill"></div></div>
+    </div>
+    <div class="hud-tr">
+      <div class="berry-pill"><span class="berry-dot"></span><span id="berry-count">0</span></div>
+      <div class="kills" id="kill-count">0 popped</div>
+    </div>
+    <div class="hud-br">
+      <div id="gun-card">
+        <img id="gun-icon" alt="" />
+        <div class="gun-info">
+          <div id="gun-name">Pea Popper</div>
+          <div class="ammo"><span id="ammo">12</span><span id="ammo-max">/ 12</span></div>
+          <div class="bar reload-bar"><div id="reload-fill"></div></div>
+        </div>
+      </div>
+      <div id="gun-slots"></div>
+    </div>
+    <div id="combo"><div><span id="combo-n">0</span><small>POPS</small></div><div class="combo-bar"><div id="combo-fill"></div></div></div>
+    <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="controls-hint">
+      <span data-for="kbm">WASD move · Mouse aim · Click shoot · Space roll · R reload · Q swap · Esc pause</span>
+      <span data-for="pad">Left stick move · Right stick aim · <span class="pad-glyph">RT</span> shoot · <span class="pad-glyph a">A</span> roll · <span class="pad-glyph x">X</span> reload · <span class="pad-glyph y">Y</span> swap · <span class="pad-glyph">☰</span> pause</span>
+    </div>
+  </div>
+
+  <div id="letterbox"><div class="lb-top"></div><div class="lb-bot"><div id="boss-card"><div class="bc-label">BOSS</div><div id="boss-card-name"></div><div id="boss-card-title"></div></div></div></div>
+  <div id="banner"><div class="b-main"></div><div class="b-sub"></div></div>
+
+  <!-- Title -->
+  <section id="screen-title" class="screen">
+    <div class="title-wrap">
+      <div class="logo"><span class="l1">HEDGEHOG</span><span class="l2">HEAVY</span></div>
+      <div class="tagline">One hedgehog. One heavy gun.</div>
+      <button class="btn big" id="btn-play" data-default>PLAY</button>
+      <div class="title-foot">Mouse &amp; keyboard, controller or touch · Headphones recommended</div>
+    </div>
+  </section>
+
+  <!-- Story -->
+  <section id="screen-story" class="screen">
+    <div class="story-box">
+      <div id="story-lines"></div>
+      <button class="btn" id="btn-story" data-default>Continue</button>
+    </div>
+  </section>
+
+  <!-- Hub: The Burrow -->
+  <section id="screen-hub" class="screen">
+    <div class="hub-top">
+      <div class="hub-title">The Burrow</div>
+      <div class="berry-pill big"><span class="berry-dot"></span><span id="hub-berries">0</span></div>
+    </div>
+    <div class="hub-panel" id="hub-panel"></div>
+    <nav class="hub-tabs">
+      <span data-for="pad" class="tab-glyph"><span class="pad-glyph">LB</span></span>
+      <button data-tab="armory">Armory</button>
+      <button data-tab="bristle">Bristle</button>
+      <button data-tab="battle" class="battle">Battle</button>
+      <button data-tab="settings">Settings</button>
+      <span data-for="pad" class="tab-glyph"><span class="pad-glyph">RB</span></span>
+    </nav>
+  </section>
+
+  <!-- Perk choice -->
+  <section id="screen-perk" class="screen">
+    <div class="perk-wrap">
+      <div class="perk-title">PERK UP!</div>
+      <div class="perk-sub">Pick one <span data-for="kbm">(1 / 2 / 3)</span><span data-for="pad">(<span class="pad-glyph a">A</span> to choose)</span><span data-for="touch">(tap a card)</span></div>
+      <div id="perk-cards"></div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="screen-pause" class="screen">
+    <div class="panel small">
+      <h2>Paused</h2>
+      <div id="pause-settings"></div>
+      <button class="btn" id="btn-resume" data-default data-back>Resume</button>
+      <button class="btn ghost" id="btn-quit">Retreat to Burrow</button>
+      <p class="note">You keep the berries you've collected.</p>
+    </div>
+  </section>
+
+  <!-- End of run -->
+  <section id="screen-end" class="screen">
+    <div class="panel small">
+      <h2 id="end-title">Area Cleared!</h2>
+      <div id="end-sub"></div>
+      <div class="end-stats" id="end-stats"></div>
+      <button class="btn" id="btn-end-continue" data-default data-back>Back to Burrow</button>
+      <button class="btn ghost" id="btn-end-retry">Try Again</button>
+    </div>
+  </section>
+
+  <div id="rotate"><div><span class="ico">📱</span>Turn your phone sideways<br><small style="font-size:16px;opacity:.75">the garden is wider than it is tall</small></div></div>
+  <div id="loading">Loading the garden…</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

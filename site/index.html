@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hedgehog Heavy: one hedgehog, one heavy gun</title>
+  <meta name="description" content="A free 3D arena shooter you play in your browser. Bristle the hedgehog finds Grandpa's old gun and pops thousands of jellies across five garden areas. Mouse, controller and touch." />
+  <meta name="theme-color" content="#4aa8ff" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Hedgehog Heavy" />
+  <meta property="og:description" content="One hedgehog. One heavy gun. A garden full of jellies. Free in your browser." />
+  <meta property="og:image" content="media/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="cloud c4"></i>
+  </div>
+
+  <header class="nav">
+    <a class="nav-logo" href="#top"><img src="icon.svg" alt="" width="36" height="36" /><span class="ol">Hedgehog Heavy</span></a>
+    <nav class="nav-links">
+      <a href="#story">Story</a>
+      <a href="#garden">Areas</a>
+      <a href="#bosses">Bosses</a>
+      <a href="#arsenal">Arsenal</a>
+      <a class="btn small" href="#play" data-play>Play free</a>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="hero-copy">
+      <div class="logo"><span class="l1">HEDGEHOG</span><span class="l2">HEAVY</span></div>
+      <p class="tagline ol">One hedgehog. One heavy gun.</p>
+      <p class="lede">Jellies fell from the sky and they are eating the garden. Pop thousands of them, beat five giant bosses, and spend your berries on bigger guns. It's free and runs in your browser.</p>
+      <div class="hero-cta">
+        <a class="btn big" href="#play" data-play>PLAY NOW</a>
+        <a class="btn ghost" href="#bosses">See the bosses</a>
+      </div>
+      <ul class="pills">
+        <li><span class="kbd">⌨️</span> Mouse &amp; keys</li>
+        <li><span class="kbd">🎮</span> Controller</li>
+        <li><span class="kbd">👆</span> Touch</li>
+      </ul>
+    </div>
+    <div class="hero-media">
+      <figure class="tv" id="trailer-card">
+        <video id="trailer" src="media/trailer.mp4" poster="media/trailer-poster.jpg" autoplay muted loop playsinline preload="metadata"></video>
+        <figcaption class="tv-tag">Real gameplay</figcaption>
+      </figure>
+      <div class="sticker s-pop ol">POP!</div>
+      <div class="sticker s-zap ol">BZZZAP!</div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>POP!</span><b class="berry-dot"></b><span>SPLAT!</span><b class="berry-dot"></b><span>FWOOMP!</span><b class="berry-dot"></b><span>BZZZAP!</span><b class="berry-dot"></b><span>THRRRRT!</span><b class="berry-dot"></b><span>BLORP!</span><b class="berry-dot"></b>
+      <span>POP!</span><b class="berry-dot"></b><span>SPLAT!</span><b class="berry-dot"></b><span>FWOOMP!</span><b class="berry-dot"></b><span>BZZZAP!</span><b class="berry-dot"></b><span>THRRRRT!</span><b class="berry-dot"></b><span>BLORP!</span><b class="berry-dot"></b>
+    </div>
+  </div>
+
+  <main>
+    <!-- STATS -->
+    <section class="stats reveal">
+      <div class="stat"><b class="ol">5</b><span>garden areas</span></div>
+      <div class="stat"><b class="ol">5</b><span>giant bosses</span></div>
+      <div class="stat"><b class="ol">8</b><span>heavy guns</span></div>
+      <div class="stat"><b class="ol">17</b><span>perks to stack</span></div>
+      <div class="stat"><b class="ol">∞</b><span>jellies to pop</span></div>
+    </section>
+
+    <!-- STORY -->
+    <section class="story" id="story">
+      <div class="card story-card reveal">
+        <div class="card-label">The story so far</div>
+        <p>Bristle had exactly one rule: <b>nobody messes with the garden.</b></p>
+        <p>Then, one summer night, the sky went <i>plop</i>.</p>
+        <p>Jellies. Thousands of them. They wobbled out of a glowing meteor and ate every leaf, bean and berry in sight.</p>
+        <p>Bristle marched into Grandpa's old shed, blew the dust off something heavy, and smiled.</p>
+        <p class="story-end ol">One hedgehog. One heavy gun.</p>
+      </div>
+      <div class="how reveal">
+        <h2 class="h2 ol">How it plays</h2>
+        <ol class="steps">
+          <li class="card"><span class="step-n ol">1</span><div><h3>Pop the swarm</h3><p>Ten waves per area. Strafe, roll through goo and keep the gun hot. Chain pops for a combo.</p></div></li>
+          <li class="card"><span class="step-n ol">2</span><div><h3>Pick a perk</h3><p>After each wave, choose one of three perks. Quill Nova, Double Tap and Jelly Burst stack in very silly ways.</p></div></li>
+          <li class="card"><span class="step-n ol">3</span><div><h3>Beat the boss</h3><p>Wave ten brings the area's boss. Learn its slams, sprays and spirals, then pop it.</p></div></li>
+          <li class="card"><span class="step-n ol">4</span><div><h3>Upgrade at the Burrow</h3><p>Spend berries on new guns, gun upgrades and a tougher Bristle. Then head back out.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- JELLIES -->
+    <section class="jellies" id="jellies">
+      <h2 class="h2 ol reveal">Meet the jellies</h2>
+      <p class="sub reveal">They're squishy, cheerful and hungry. Every one of them pops.</p>
+      <div class="jelly-row">
+        <div class="jelly-card card reveal" style="--c:#86e36a"><div class="jelly"><i></i></div><h3>Blobby</h3><p>Hops straight at you. There are always more.</p></div>
+        <div class="jelly-card card reveal" style="--c:#62d6f5"><div class="jelly fly"><i></i></div><h3>Zoomer</h3><p>Flies fast and weaves. Hard to pin down.</p></div>
+        <div class="jelly-card card reveal" style="--c:#f59ad0"><div class="jelly"><i></i></div><h3>Spitter</h3><p>Hangs back and lobs goo from range.</p></div>
+        <div class="jelly-card card reveal" style="--c:#a47cf2"><div class="jelly big"><i></i></div><h3>Splitter</h3><p>Pop it once and you get three more.</p></div>
+        <div class="jelly-card card reveal" style="--c:#ff9b3d"><div class="jelly"><i></i></div><h3>Bomber</h3><p>Charges in and goes off. Roll away!</p></div>
+        <div class="jelly-card card reveal" style="--c:#3cbf92"><div class="jelly huge"><i></i></div><h3>Bruiser</h3><p>Slow, huge and hits very hard.</p></div>
+      </div>
+    </section>
+
+    <!-- AREAS -->
+    <section class="garden" id="garden">
+      <h2 class="h2 ol reveal">Five corners of the garden</h2>
+      <p class="sub reveal">Each area has its own look, its own music and a nastier jelly mix.</p>
+      <div class="areas">
+        <figure class="area card reveal"><img src="media/area-patch.webp" alt="Bristle fighting jellies among sunflowers and pumpkins in the Veggie Patch" loading="lazy" width="960" height="540" /><figcaption><span class="area-n ol">1</span><div><h3>The Veggie Patch</h3><p>Where the first jellies landed.</p></div></figcaption></figure>
+        <figure class="area card reveal"><img src="media/area-greenhouse.webp" alt="A swarm of jellies bursting into goo between flower pots in the Greenhouse" loading="lazy" width="960" height="540" /><figcaption><span class="area-n ol">2</span><div><h3>The Greenhouse</h3><p>Hot, sticky, and full of goo.</p></div></figcaption></figure>
+        <figure class="area card reveal"><img src="media/area-pond.webp" alt="Fighting on the sandy bank of the Lily Pond at sunset" loading="lazy" width="960" height="540" /><figcaption><span class="area-n ol">3</span><div><h3>The Lily Pond</h3><p>Something big is floating out there.</p></div></figcaption></figure>
+        <figure class="area card reveal"><img src="media/area-shed.webp" alt="Inside Grandpa's dusty old shed with shelves of paint cans" loading="lazy" width="960" height="540" /><figcaption><span class="area-n ol">4</span><div><h3>The Old Shed</h3><p>The jellies found Grandpa's tools.</p></div></figcaption></figure>
+        <figure class="area card reveal wide"><img src="media/area-crater.webp" alt="The glowing purple meteor crater with crystals and goo splats" loading="lazy" width="960" height="540" /><figcaption><span class="area-n ol">5</span><div><h3>The Crater</h3><p>Where it all fell from the sky.</p></div></figcaption></figure>
+      </div>
+    </section>
+
+    <!-- BOSSES -->
+    <section class="bosses" id="bosses">
+      <h2 class="h2 ol reveal">Boss line-up</h2>
+      <p class="sub reveal">Every tenth wave the music changes, the camera swings round, and something very large shows up.</p>
+      <div class="boss-strip">
+        <article class="boss card reveal" style="--c:#8fe36a"><img src="media/boss-0.webp" alt="Big Wobbles, a giant green jelly wearing a gold crown" loading="lazy" width="960" height="540" /><div class="boss-info"><span class="boss-tag">BOSS 1</span><h3 class="ol">Big Wobbles</h3><p>King of the Veggie Patch</p></div></article>
+        <article class="boss card reveal" style="--c:#ff5c8a"><img src="media/boss-1.webp" alt="The Thornqueen, a pink jelly topped with a rose" loading="lazy" width="960" height="540" /><div class="boss-info"><span class="boss-tag">BOSS 2</span><h3 class="ol">The Thornqueen</h3><p>Bloom of Doom</p></div></article>
+        <article class="boss card reveal" style="--c:#5ac8ff"><img src="media/boss-2.webp" alt="Admiral Squelch, a blue jellyfish in a captain's hat" loading="lazy" width="960" height="540" /><div class="boss-info"><span class="boss-tag">BOSS 3</span><h3 class="ol">Admiral Squelch</h3><p>Terror of the Lily Pond</p></div></article>
+        <article class="boss card reveal" style="--c:#b9c2cc"><img src="media/boss-3.webp" alt="Rustbucket, a scowling jelly wearing a tin can" loading="lazy" width="960" height="540" /><div class="boss-info"><span class="boss-tag">BOSS 4</span><h3 class="ol">Rustbucket</h3><p>The Tin Can Tyrant</p></div></article>
+        <article class="boss card reveal" style="--c:#c77dff"><img src="media/boss-4.webp" alt="The Mothergel, a huge purple jelly with a glowing halo" loading="lazy" width="960" height="540" /><div class="boss-info"><span class="boss-tag">FINAL BOSS</span><h3 class="ol">The Mothergel</h3><p>Mother of All Jellies</p></div></article>
+      </div>
+    </section>
+
+    <!-- ARSENAL -->
+    <section class="arsenal" id="arsenal">
+      <h2 class="h2 ol reveal">Grandpa's arsenal</h2>
+      <p class="sub reveal">Earn berries, buy guns, then upgrade damage, fire rate, magazine and reload. Carry two at a time.</p>
+      <div class="guns">
+        <div class="gun card reveal"><img src="media/gun-pea.png" alt="" width="120" height="60" /><h3>Pea Popper</h3><p>Grandpa's old reliable. Pop, pop, pop.</p><span class="price free">STARTER</span></div>
+        <div class="gun card reveal"><img src="media/gun-thistle.png" alt="" width="120" height="60" /><h3>Thistle Thrasher</h3><p>Sprays thistle needles. Never stops to think.</p><span class="price"><b class="berry-dot"></b>150</span></div>
+        <div class="gun card reveal"><img src="media/gun-acorn.png" alt="" width="120" height="60" /><h3>Acorn Scattergun</h3><p>A fistful of acorns at point-blank range.</p><span class="price"><b class="berry-dot"></b>500</span></div>
+        <div class="gun card reveal"><img src="media/gun-pinecone.png" alt="" width="120" height="60" /><h3>Pinecone Lobber</h3><p>Lobs pinecones that go off like fireworks.</p><span class="price"><b class="berry-dot"></b>1,200</span></div>
+        <div class="gun card reveal"><img src="media/gun-dew.png" alt="" width="120" height="60" /><h3>Dewdrop Laser</h3><p>Focused morning dew. Goes through three jellies at once.</p><span class="price"><b class="berry-dot"></b>2,500</span></div>
+        <div class="gun card reveal"><img src="media/gun-firefly.png" alt="" width="120" height="60" /><h3>Firefly Zapper</h3><p>A jar of very angry fireflies. Zaps chain between jellies.</p><span class="price"><b class="berry-dot"></b>5,000</span></div>
+        <div class="gun card reveal"><img src="media/gun-honey.png" alt="" width="120" height="60" /><h3>Honey Hurler</h3><p>Lobs honey bombs. The puddle keeps on stinging.</p><span class="price"><b class="berry-dot"></b>8,000</span></div>
+        <div class="gun card reveal"><img src="media/gun-thorn.png" alt="" width="120" height="60" /><h3>The Big Thorn</h3><p>A rose thorn on a rail. Passes through everything.</p><span class="price epic"><b class="berry-dot"></b>15,000</span></div>
+      </div>
+    </section>
+
+    <!-- PLAY -->
+    <section class="play" id="play">
+      <h2 class="h2 ol reveal">Play it right here</h2>
+      <p class="sub reveal">No download and no sign-up. Your progress saves in this browser.</p>
+      <div class="player-frame" id="player-frame">
+        <div class="player-cover" id="player-cover">
+          <img src="media/trailer-poster.jpg" alt="" />
+          <div class="cover-inner">
+            <div class="logo small"><span class="l1">HEDGEHOG</span><span class="l2">HEAVY</span></div>
+            <button class="btn big pulse" id="btn-launch" type="button">PLAY</button>
+            <p class="cover-note">Headphones recommended · about a 3&nbsp;MB download</p>
+          </div>
+        </div>
+      </div>
+      <div class="player-bar">
+        <button class="btn small ghost" id="btn-full" type="button">⛶ Fullscreen</button>
+        <a class="btn small ghost" href="play/" target="_blank" rel="noopener">Open in its own tab ↗</a>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl card reveal">
+          <h3><span class="ico">⌨️</span> Keyboard &amp; mouse</h3>
+          <dl>
+            <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd>
+            <dt><kbd>Mouse</kbd></dt><dd>Aim</dd>
+            <dt><kbd>Click</kbd></dt><dd>Shoot</dd>
+            <dt><kbd>Space</kbd></dt><dd>Roll</dd>
+            <dt><kbd>R</kbd></dt><dd>Reload</dd>
+            <dt><kbd>Q</kbd> / <kbd>1</kbd><kbd>2</kbd></dt><dd>Swap gun</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Pause</dd>
+          </dl>
+        </div>
+        <div class="ctrl card reveal">
+          <h3><span class="ico">🎮</span> Controller</h3>
+          <dl>
+            <dt><kbd>L stick</kbd></dt><dd>Move</dd>
+            <dt><kbd>R stick</kbd></dt><dd>Aim, with light aim assist</dd>
+            <dt><kbd>RT</kbd></dt><dd>Shoot</dd>
+            <dt><kbd class="pad a">A</kbd></dt><dd>Roll</dd>
+            <dt><kbd class="pad x">X</kbd></dt><dd>Reload</dd>
+            <dt><kbd class="pad y">Y</kbd></dt><dd>Swap gun</dd>
+            <dt><kbd>☰</kbd></dt><dd>Pause · menus work with the d-pad</dd>
+          </dl>
+        </div>
+        <div class="ctrl card reveal">
+          <h3><span class="ico">👆</span> Touch</h3>
+          <dl>
+            <dt><kbd>Left thumb</kbd></dt><dd>Floating move stick</dd>
+            <dt><kbd>Right thumb</kbd></dt><dd>Drag to aim</dd>
+            <dt><kbd>🔥</kbd></dt><dd>Hold to shoot</dd>
+            <dt><kbd>💨 ROLL</kbd></dt><dd>Dodge roll</dd>
+            <dt><kbd>RELOAD</kbd> <kbd>SWAP</kbd></dt><dd>Reload · swap gun</dd>
+          </dl>
+          <p class="ctrl-note">On a phone, turn it sideways. The game opens full screen.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREDITS -->
+    <section class="credits reveal">
+      <div class="card credits-card">
+        <div class="credit"><h3>Made with Three.js</h3><p>Toon-shaded, procedural 3D with bloom, and it runs at 60&nbsp;fps on a laptop. There are no downloads beyond the page.</p></div>
+        <div class="credit"><h3>Sound by ElevenLabs</h3><p>Every pop, splat, roar and music track was generated with ElevenLabs sound and music models.</p></div>
+        <div class="credit"><h3>Balanced by a bot</h3><p>An auto-play bot ran the whole campaign many times so the berry economy and boss difficulty feel fair.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="grass" aria-hidden="true"></div>
+    <div class="foot-inner">
+      <div class="logo tiny"><span class="l1">HEDGEHOG</span><span class="l2">HEAVY</span></div>
+      <p>A small, original game about a hedgehog and a garden. Free to play.</p>
+      <p><a href="https://github.com/nearbycoder/hedgehog-heavy">Source on GitHub</a> · <a href="play/">Play full screen</a></p>
+    </div>
+  </footer>
+
+  <script src="site.js"></script>
+</body>
+</html>
