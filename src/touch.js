@@ -1,7 +1,6 @@
 // On-screen touch controls: a floating move stick on the left half, drag anywhere on
 // the right half to aim, and buttons for fire (drag it to aim while shooting), roll,
 // reload, swap and pause. Shown only while playing on a touch device.
-import { renderScale, setRenderScale } from './core.js';
 import { input, setDevice } from './input.js';
 
 const LOOK_GAIN = 2.6;    // touch pixels feel much shorter than mouse pixels
@@ -25,10 +24,7 @@ const stick = $('.t-stick'), knob = $('.t-knob');
 // A touch anywhere switches the game into touch mode; mouse/keys/pad switch it back.
 addEventListener('touchstart', () => setDevice('touch'), { capture: true, passive: true });
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) {
-  setDevice('touch');
-  // phones: cap the render resolution, fill rate is the bottleneck
-  renderScale.max = Math.min(window.devicePixelRatio, 1.35);
-  setRenderScale(renderScale.max);
+  setDevice('touch');   // resolution caps for phones come from the quality tier (quality.js)
 }
 
 const tracks = new Map(); // pointerId -> { kind, x, y, ox, oy }

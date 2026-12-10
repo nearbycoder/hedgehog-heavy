@@ -5,6 +5,7 @@ import { save, persist, resetSave } from './save.js';
 import { makeGun } from './models.js';
 import { sfx, applyVolumes } from './audio.js';
 import { hurtPulse } from './post.js';
+import { quality, SETTINGS } from './quality.js';
 import { waveProgress, waveState } from './waves.js';
 
 const $ = id => document.getElementById(id);
@@ -303,7 +304,14 @@ export function settingsHtml() {
     <label class="setting">Sound effects <input type="range" min="0" max="1" step="0.05" value="${s.sfx}" data-set="sfx"></label>
     <label class="setting">Music <input type="range" min="0" max="1" step="0.05" value="${s.music}" data-set="music"></label>
     <label class="setting">Screen shake <input type="checkbox" ${s.shake ? 'checked' : ''} data-set="shake"></label>
-    <label class="setting">Glow effects <input type="checkbox" ${s.fx !== false ? 'checked' : ''} data-set="fx"></label>`;
+    <label class="setting">Glow effects <input type="checkbox" ${s.fx !== false ? 'checked' : ''} data-set="fx"></label>
+    <div class="setting">Graphics quality <button class="btn small cycle" data-cycle="quality">${qualityLabel()}</button></div>
+    <label class="setting">Show FPS <input type="checkbox" ${s.fps ? 'checked' : ''} data-set="fps"></label>`;
+}
+const QUALITY_NAMES = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+function qualityLabel() {
+  const q = save.settings.quality || 'auto';
+  return q === 'auto' ? `Auto (${quality.t.name})` : QUALITY_NAMES[q];
 }
 export function bindSettings(root) {
   root.querySelectorAll('[data-set]').forEach(inp => {
@@ -313,6 +321,16 @@ export function bindSettings(root) {
       applyVolumes();
       G.onSettings?.();
       persist();
+    });
+  });
+  root.querySelectorAll('[data-cycle="quality"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = SETTINGS.indexOf(save.settings.quality || 'auto');
+      save.settings.quality = SETTINGS[(i + 1) % SETTINGS.length];
+      G.onSettings?.();
+      persist();
+      sfx.click();
+      btn.textContent = qualityLabel();
     });
   });
 }

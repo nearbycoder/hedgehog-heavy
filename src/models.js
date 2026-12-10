@@ -41,6 +41,7 @@ function quillGeometry({ radii, center = [0, 0, 0], count = 60, len = 0.26, rad 
   return merged;
 }
 const quillMat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: gradientMap });
+quillMat.defines = { TOON_RIM: '' };
 
 let _bodyQuills = null, _headQuills = null, _ballQuills = null;
 
@@ -287,7 +288,7 @@ export function makeJelly(type, color, bossLook = null) {
   }
   // Bake all static parts into one mesh; animated bits stay separate.
   const keep = new Set([...extra.flaps, extra.spark, extra.halo].filter(Boolean));
-  const baked = bake(body, { key: `jelly:${type}:${color}:${bossLook}`, includeBasic: true, skip: o => keep.has(o) });
+  const baked = bake(body, { key: `jelly:${type}:${color}:${bossLook}`, includeBasic: true, gloss: true, skip: o => keep.has(o) });
   flash.length = 0;
   flash.push(baked.mesh);
   return { root, body, extra, flash };

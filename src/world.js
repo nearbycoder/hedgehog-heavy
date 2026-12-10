@@ -1,5 +1,6 @@
 // Area environments: ground, sky, lighting, giant-scale garden props, colliders.
-import { THREE, G, scene, camera, view, renderScale, GEO, part, toon, basic, gradientMap, rand, pick, glow } from './core.js';
+import { THREE, G, scene, camera, view, renderer, renderScale, GEO, part, toon, basic, gradientMap, rand, pick, glow } from './core.js';
+import { onQuality, quality } from './quality.js';
 import { makeAmbient, updateAmbient } from './ambient.js';
 import { bake } from './bake.js';
 
@@ -7,17 +8,34 @@ export const ARENA_R = 26;
 const built = new Map();
 
 // ---------- helpers ----------
+// Ground textures are designed on a 256 grid and drawn at up to 1024 px (crisp edges at
+// low viewing angles), then get a fine speckle so close-ups aren't flat.
+const TEX_RES = [512, 1024, 1024][quality.t.detail] || 1024;
+const MAX_ANISO = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 function canvasTex(size, draw, repeat) {
+  const res = Math.max(size, TEX_RES);
   const c = document.createElement('canvas');
-  c.width = c.height = size;
+  c.width = c.height = res;
   const g = c.getContext('2d');
+  g.scale(res / size, res / size);
   draw(g, size);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  speckle(g, res);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeat, repeat);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = MAX_ANISO;
   return t;
+}
+// Tileable fine grain: tiny light and dark flecks at low alpha.
+function speckle(g, s) {
+  const n = Math.round(s * s / 90);
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * s, y = Math.random() * s, r = 0.6 + Math.random() * (s / 512);
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,230,0.07)' : 'rgba(20,30,10,0.08)';
+    g.fillRect(x, y, r * 2, r * 2);
+  }
 }
 function blobs(g, s, colors, n, rmin, rmax) {
   for (let i = 0; i < n; i++) {
@@ -63,23 +81,49 @@ function inst(parent, geo, color, items, { outline = 0, shadow = true, mat } = {
   return im;
 }
 
-function grassField(parent, { count = 12000, radius = 48, inner = 0, colors = [0x4caf50, 0x8bd450], height = [0.25, 0.7], avoid = [] }) {
+// Grass blade: a tapered, forward-curving strip (3 segments + tip) on the detailed tiers,
+// a single flat triangle pair on low. Colour runs from shaded base to a bright tip.
+function bladeGeometry() {
   const geo = new THREE.BufferGeometry();
   const w = 0.09;
-  geo.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0.02, 1, 0, -w, 0, 0, 0.02, 1, 0, w, 0, 0], 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0.3, 0, 1, 0.3, 0, 1, 0.3, 0, 1, 0.3, 0, 1, 0.3, 0, 1, 0.3], 3));
-  const shade = [0.55, 0.55, 1.15, 0.55, 1.15, 0.55];
-  const col = [];
-  for (const s of shade) col.push(s, s, s);
+  if (quality.t.detail === 0) {
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0.02, 1, 0, -w, 0, 0, 0.02, 1, 0, w, 0, 0], 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(Array(6).fill([0, 1, 0.3]).flat(), 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute([0.55, 0.55, 1.15, 0.55, 1.15, 0.55].flatMap(v => [v, v, v]), 3));
+    return geo;
+  }
+  const rows = [[0, 1], [0.35, 0.86], [0.7, 0.58]];
+  const pos = [], col = [], idx = [];
+  const bend = y => 0.22 * y * y;
+  for (const [y, k] of rows) {
+    pos.push(-w * k, y, bend(y), w * k, y, bend(y));
+    const c = 0.5 + y * 0.75;
+    col.push(c, c, c, c, c, c);
+  }
+  pos.push(0.015, 1, bend(1)); col.push(1.2, 1.2, 1.2);
+  for (let r = 0; r < 2; r++) { const a = r * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  idx.push(4, 5, 6);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(Array(7).fill([0, 1, 0.3]).flat(), 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+// Density follows the quality tier: the field is built at the Ultra count and each tier
+// draws a share of it (instances are placed in random order, so any prefix is uniform).
+function grassField(parent, { count = 12000, radius = 48, inner = 0, colors = [0x4caf50, 0x8bd450], height = [0.25, 0.7], avoid = [] }) {
+  const base = count;
+  count = Math.round(base * 1.5);
+  const geo = bladeGeometry();
   const mat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = G.windTime;
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 wpos = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
       float sway = sin(uTime * 1.7 + wpos.x * 0.21 + wpos.z * 0.17) * 0.5 + sin(uTime * 3.1 + wpos.x * 0.7) * 0.15;
-      transformed.x += sway * position.y * 0.35;
-      transformed.z += sway * position.y * 0.15;`);
+      transformed.x += sway * position.y * position.y * 0.4;
+      transformed.z += sway * position.y * position.y * 0.17;`);
   };
   const im = new THREE.InstancedMesh(geo, mat, count);
   const c = new THREE.Color();
@@ -97,8 +141,10 @@ function grassField(parent, { count = 12000, radius = 48, inner = 0, colors = [0
     im.setColorAt(n, c);
     n++;
   }
-  im.count = n;
+  const placed = n;
   im.computeBoundingSphere();
+  // High and Ultra also let the grass take shadows (one more lookup per blade pixel).
+  onQuality(t => { im.count = Math.min(placed, Math.round(base * t.grass)); im.receiveShadow = t.detail >= 2; });
   parent.add(im);
   return im;
 }
@@ -143,24 +189,43 @@ function clouds(parent, color = 0xffffff, n = 14, y = [45, 90]) {
   return grp;
 }
 
+const SHADOW_EXTENT = 32;
 function lights(parent, { sky: skyC, ground, hemi = 1.6, sun = 0xffffff, sunI = 2.6, sunPos = [30, 50, 20] }) {
   const h = new THREE.HemisphereLight(skyC, ground, hemi);
   parent.add(h);
   const d = new THREE.DirectionalLight(sun, sunI);
   d.position.set(...sunPos);
   d.castShadow = true;
-  d.shadow.mapSize.set(2048, 2048);
+  // The shadow box follows the player and covers what the camera can see of the arena;
+  // its size and resolution come from the quality tier.
   const sc = d.shadow.camera;
-  sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 1; sc.far = 160;
-  d.shadow.bias = -0.0006;
-  d.shadow.normalBias = 0.04;
+  sc.left = -SHADOW_EXTENT; sc.right = SHADOW_EXTENT; sc.top = SHADOW_EXTENT; sc.bottom = -SHADOW_EXTENT; sc.near = 1; sc.far = 160;
+  d.shadow.bias = -0.0005;
+  d.shadow.normalBias = 0.035;
   parent.add(d); parent.add(d.target);
+  onQuality(t => {
+    if (d.shadow.mapSize.x !== t.shadow) {
+      d.shadow.mapSize.set(t.shadow, t.shadow);
+      d.shadow.map?.dispose(); d.shadow.map = null;
+    }
+    d.shadow.radius = t.shadowRadius;
+  });
   return { hemi: h, sun: d, offset: new THREE.Vector3(...sunPos) };
 }
 
 function ground(parent, tex, color = 0xffffff, radius = 140, y = 0) {
   const geo = new THREE.CircleGeometry(radius, 64).rotateX(-Math.PI / 2);
   const mat = new THREE.MeshToonMaterial({ color, map: tex, gradientMap });
+  // Large, soft world-space light/dark patches break up the texture repeat.
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec2 vGround;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGround = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = 'varying vec2 vGround;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec2 q = vGround * 0.045;
+        float n = sin(q.x * 1.7 + sin(q.y * 1.3)) * sin(q.y * 1.9 + sin(q.x * 0.9) * 1.4) + 0.5 * sin(q.x * 4.1 - q.y * 3.3);
+        diffuseColor.rgb *= 1.0 + n * 0.07;
+      }`);
+  };
   const m = new THREE.Mesh(geo, mat);
   m.position.y = y;
   m.receiveShadow = true;
@@ -599,12 +664,21 @@ export function showWorld(w) {
   G.world = w;
 }
 
+const _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lqi = new THREE.Quaternion(), _up = new THREE.Vector3(), _dir = new THREE.Vector3(), _f = new THREE.Vector3();
 export function updateWorld(dt, focus) {
   const w = G.world;
   if (!w) return;
   if (w.light && focus) {
-    w.light.sun.position.copy(focus).add(w.light.offset);
-    w.light.sun.target.position.copy(focus);
+    // Snap the shadow box to whole shadow-map texels (in light space) so edges don't
+    // crawl as the player moves.
+    const sun = w.light.sun;
+    const texel = (SHADOW_EXTENT * 2) / sun.shadow.mapSize.x;
+    _lq.setFromRotationMatrix(_lm.lookAt(w.light.offset, _dir.set(0, 0, 0), _up.set(0, 1, 0)));   // = shadow camera orientation
+    _f.copy(focus).applyQuaternion(_lqi.copy(_lq).invert());
+    _f.x = Math.round(_f.x / texel) * texel; _f.y = Math.round(_f.y / texel) * texel;
+    _f.applyQuaternion(_lq);
+    sun.position.copy(_f).add(w.light.offset);
+    sun.target.position.copy(_f);
   }
   if (w.pads) w.pads.forEach((p, i) => { p.position.y = -0.45 + Math.sin(G.time * 1.2 + i) * 0.06; p.rotation.y += dt * 0.02 * (i % 2 ? 1 : -1); });
   if (w.foam) w.foam.material.opacity = 0.6 + Math.sin(G.time * 2) * 0.2;

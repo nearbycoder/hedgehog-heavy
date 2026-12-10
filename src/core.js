@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { quality, bootDetail } from './quality.js';
 export { THREE };
 
 // Shared mutable game context.
@@ -17,15 +18,18 @@ export const G = {
 };
 
 const canvas = document.getElementById('game');
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-// Render scale: the device's pixel ratio, capped. The adaptive-resolution controller in
-// main.js lowers it when frames run long and raises it back when there is headroom.
-export const renderScale = { max: Math.min(window.devicePixelRatio, 1.75), min: 0.6, cur: 0 };
+// No backbuffer MSAA: the scene is drawn into an off-screen target (MSAA or FXAA per
+// quality tier) and only a full-screen pass touches the canvas.
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+// Render scale: pixel ratio, capped by the quality tier. The adaptive controller in
+// quality.js lowers it when frames run long and raises it back when there is headroom.
+export const renderScale = { max: Math.min(window.devicePixelRatio, quality.t.scale), min: quality.t.minScale, cur: 0 };
+renderScale.min = Math.min(renderScale.min, renderScale.max);
 renderScale.cur = renderScale.max;
 renderer.setPixelRatio(renderScale.cur);
-export function setRenderScale(pr) {
+export function setRenderScale(pr, force = false) {
   pr = Math.max(renderScale.min, Math.min(renderScale.max, pr));
-  if (Math.abs(pr - renderScale.cur) < 0.01) return;
+  if (!force && Math.abs(pr - renderScale.cur) < 0.01) return;
   renderScale.cur = pr;
   renderer.setPixelRatio(pr);
   renderer.setSize(view.w, view.h);
@@ -66,12 +70,35 @@ gradient.generateMipmaps = false;
 gradient.needsUpdate = true;
 export const gradientMap = gradient;
 
+// Toon extras, opted into per material with defines:
+//   TOON_RIM    a crisp rim of light on silhouettes (stronger on top, none underneath),
+//               tinted by the surface colour; reads as a sky bounce on the cartoon shapes
+//   TOON_GLOSS  a hard-edged sun highlight, for the jelly bodies
+THREE.ShaderLib.toon.fragmentShader = THREE.ShaderLib.toon.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
+  #ifdef TOON_RIM
+  {
+    float ndv = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+    float up = clamp(dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * 0.7 + 0.45, 0.0, 1.0);
+    outgoingLight += (diffuseColor.rgb * 0.55 + 0.1) * smoothstep(0.6, 0.68, ndv) * up * 0.5;
+  }
+  #endif
+  #if defined( TOON_GLOSS ) && NUM_DIR_LIGHTS > 0
+  {
+    vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition));
+    float sp = smoothstep(0.94, 0.965, dot(normal, hv));
+    outgoingLight += directionalLights[0].color * sp * 0.4;
+  }
+  #endif
+  #include <opaque_fragment>`);
+export const RIM = { TOON_RIM: '' };
+
 const matCache = new Map();
 export function toon(color, opts = {}) {
   const key = color + JSON.stringify(opts);
   let m = matCache.get(key);
   if (!m) {
     m = new THREE.MeshToonMaterial({ color, gradientMap: gradient, ...opts });
+    m.defines = { ...RIM };
     matCache.set(key, m);
   }
   return m;
@@ -106,20 +133,25 @@ export const outlineMat = new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, si
 export const flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
 // ---------- Shared geometry ----------
+// Tessellation follows the boot quality tier: geometry is cheap next to fill rate on
+// desktop GPUs, so medium and up get smooth silhouettes; low keeps the light meshes.
+export const DETAIL = bootDetail;
+// detail 0 = light, 1 = in between, 2 = full
+const D = (lo, hi) => (DETAIL >= 2 ? hi : DETAIL === 1 ? Math.round((lo + hi) / 2) : lo);
 export const GEO = {
-  sphere: new THREE.SphereGeometry(1, 22, 16),
-  sphereLo: new THREE.SphereGeometry(1, 10, 8),
-  sphereMid: new THREE.SphereGeometry(1, 16, 11),
+  sphere: new THREE.SphereGeometry(1, D(22, 36), D(16, 26)),
+  sphereLo: new THREE.SphereGeometry(1, D(10, 16), D(8, 12)),
+  sphereMid: new THREE.SphereGeometry(1, D(16, 30), D(11, 22)),
   ico: new THREE.IcosahedronGeometry(1, 0),
   box: new THREE.BoxGeometry(1, 1, 1),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
-  cylLo: new THREE.CylinderGeometry(1, 1, 1, 8),
-  cone: new THREE.ConeGeometry(1, 1, 14),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, D(18, 32)),
+  cylLo: new THREE.CylinderGeometry(1, 1, 1, D(8, 12)),
+  cone: new THREE.ConeGeometry(1, 1, D(14, 28)),
   coneLo: new THREE.ConeGeometry(1, 1, 6),
-  torus: new THREE.TorusGeometry(1, 0.25, 8, 24),
-  capsule: new THREE.CapsuleGeometry(0.5, 1, 6, 12),
-  circle: new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2),
-  ring: new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2),
+  torus: new THREE.TorusGeometry(1, 0.25, D(8, 14), D(24, 48)),
+  capsule: new THREE.CapsuleGeometry(0.5, 1, D(6, 10), D(12, 24)),
+  circle: new THREE.CircleGeometry(1, D(40, 64)).rotateX(-Math.PI / 2),
+  ring: new THREE.RingGeometry(0.86, 1, D(48, 96)).rotateX(-Math.PI / 2),
   plane: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
 };
 for (const g of Object.values(GEO)) g.computeBoundingSphere();

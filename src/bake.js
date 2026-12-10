@@ -4,6 +4,10 @@ import { THREE, gradientMap, outlineMat } from './core.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const vcToon = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap });
+vcToon.defines = { TOON_RIM: '' };
+// jelly bodies: rim plus a hard sun highlight
+export const vcToonGloss = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap });
+vcToonGloss.defines = { TOON_RIM: '', TOON_GLOSS: '' };
 
 const cache = new Map();
 const _inv = new THREE.Matrix4(), _m = new THREE.Matrix4();
@@ -83,7 +87,7 @@ export function bake(container, opts = {}) {
     for (const k of kept) { o.parent.add(k); k.applyMatrix4(o.matrix); }
     o.parent.remove(o);
   }
-  const mesh = new THREE.Mesh(entry.body, vcToon);
+  const mesh = new THREE.Mesh(entry.body, opts.gloss ? vcToonGloss : vcToon);
   mesh.userData.noBake = true;
   mesh.castShadow = entry.shadow && !opts.noShadow;
   mesh.receiveShadow = true;

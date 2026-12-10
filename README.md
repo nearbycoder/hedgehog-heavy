@@ -48,11 +48,11 @@ Controllers use the browser's standard gamepad mapping (Xbox, PlayStation, Switc
 - **Permanent upgrades** for Bristle, paid for with berries dropped by jellies
 - Rolling dodge (Bristle curls into a spiky ball), auto-aim on the ground plane, damage numbers, screen shake
 - Arrows at the screen edge for jellies sneaking up behind you, a heartbeat + red vignette at low health, and an Armory badge / savings bar when a new gun is in reach
-- **Look:** HDR rendering with selective bloom (shots, sparks, crystals, explosions glow; the toon world stays crisp), a colour grade with vignette, and a colour split + desaturation when hurt or low on health. Toggle under Settings → Glow effects; phones keep the grade but skip bloom
+- **Look:** HDR rendering with selective bloom (shots, sparks, crystals, explosions glow; the toon world stays crisp), toon shading with rim light and glossy jellies, soft follow-cam shadows, curved wind-blown grass, a colour grade with vignette, and a colour split + desaturation when hurt or low on health
 - **Atmosphere:** each area has its own drifting motes (pollen, spores, fireflies, dust, embers), plus sunbeams through the shed window and greenhouse roof
 - **Juice:** jellies wobble when hit and leave goo splats that fade away; a pop-combo counter heats up as streaks grow
 - **Boss moments:** a letterboxed camera intro with a title card for every boss, and a slow-motion finale when one goes down
-- Adaptive resolution: render scale drops automatically if the frame rate sags and climbs back when there's headroom
+- **Graphics quality** (Settings → Graphics quality): Auto, Low, Medium, High, Ultra. Auto picks a tier from the GPU, measures the display's refresh rate, and adjusts render scale (and, if needed, the tier) to hold it. Settings → Show FPS (or `?fps`) shows a frame counter
 - Sound effects and music generated with ElevenLabs, with a music track per area plus hub and boss themes
 - Progress is saved in `localStorage`
 
@@ -102,11 +102,26 @@ http://localhost:5173/?bot=casual&speed=16&norender # sloppier player, no render
 | `src/touch.js` | On-screen touch controls |
 | `src/bot.js` | Play-testing bot |
 | `src/bake.js` | Merges static meshes to cut draw calls |
-| `src/post.js` | Post-processing: bloom, colour grade, hurt / low-health effects |
+| `src/post.js` | Post-processing: HDR target, half-res dual-filter bloom, one final pass (FXAA, grade, hurt / low-health effects, dither) |
+| `src/quality.js` | Quality tiers, GPU detection, refresh-rate probe, adaptive render scale |
 | `src/ambient.js` | Per-area atmospheric particles (GPU-animated) |
 | `scripts/gen-audio.mjs` | ElevenLabs generator for all audio |
 
 Add `?debug` to the URL to play without pointer lock (useful for automated testing).
+
+### Performance
+
+Measured on an Apple M4 (uncapped, worst case: 80 jellies, a boss and constant fire in the Crater).
+
+| Tier | 1920×1080 | 2560×1440 | Retina 1080p |
+| --- | --- | --- | --- |
+| Low | 481 fps | 411 fps | 452 fps (1×) |
+| Medium | 336 fps | 271 fps | 275 fps (1.25×) |
+| High | 219 fps | 162 fps | 139 fps (1.5×) |
+| Ultra | 177 fps | 123 fps | 68 fps (2×) |
+
+Low still holds about 100 fps with the CPU throttled 6×. In Auto, the controller holds the display rate: 120 Hz → 113–120 fps on Ultra at retina, 144 Hz → 145 fps on High.
+For benchmarking, `?quality=<tier>&fixed` locks the tier and turns off adaptation.
 
 ## Marketing assets
 

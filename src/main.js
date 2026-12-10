@@ -4,6 +4,7 @@ import { save, persist } from './save.js';
 import { input, requestLock, exitLock, endFrame, action, aimReady, pollInput } from './input.js';
 import { updateNav } from './nav.js';
 import { post, renderFrame, setEffects } from './post.js';
+import { quality, setTier, probeRefresh, updateAdaptive } from './quality.js';
 import { releaseTouch } from './touch.js';
 import { initAudio, sfx, playMusic, setMuted } from './audio.js';
 import { getWorld, showWorld, updateWorld } from './world.js';
@@ -373,28 +374,6 @@ function step(dt) {
   G.shake = Math.max(0, G.shake - dt * 2.5);
 }
 
-// ---------- Adaptive resolution ----------
-// Watches real frame times while playing. Sustained slow frames (< ~50 fps) step the render
-// scale down; a long stretch of fast frames steps it back up. Changes are spaced out so it
-// settles instead of oscillating.
-const adapt = { t: 0, n: 0, sum: 0, slow: 0, calm: 0, hold: 0 };
-function adaptResolution(dt) {
-  if (G.bot || G.state !== 'playing' || document.hidden) { adapt.n = adapt.sum = 0; adapt.t = 0; return; }
-  adapt.hold -= dt;
-  adapt.t += dt; adapt.sum += dt; adapt.n++;
-  if (adapt.t < 1) return;
-  const avg = adapt.sum / adapt.n;
-  adapt.t = adapt.sum = adapt.n = 0;
-  if (avg > 0.0205) { adapt.slow++; adapt.calm = 0; } else if (avg < 0.0175) { adapt.calm++; adapt.slow = 0; } else { adapt.slow = adapt.calm = 0; }
-  if (adapt.slow >= 2 && renderScale.cur <= renderScale.min && post.bloom.enabled) {
-    post.bloom.enabled = false; adapt.slow = 0; adapt.hold = 12;   // last resort: drop the glow
-  } else if (adapt.slow >= 2 && renderScale.cur > renderScale.min) {
-    setRenderScale(renderScale.cur * 0.85); adapt.slow = 0; adapt.hold = 12;
-  } else if (adapt.calm >= 8 && adapt.hold <= 0 && renderScale.cur < renderScale.max) {
-    setRenderScale(renderScale.cur * 1.1); adapt.calm = 0; adapt.hold = 4;
-  }
-}
-
 // ---------- Main loop ----------
 let last = performance.now();
 let unlockedFor = 0;
@@ -407,8 +386,11 @@ function frame(now) {
   last = now;
 
   pollInput(dt, save.settings.sens);
-  adaptResolution(Math.min(0.1, (now - prevFrame) / 1000));
+  const interval = now - prevFrame;
   prevFrame = now;
+  probeRefresh(interval);
+  updateAdaptive(Math.min(0.1, interval / 1000), G.state === 'playing' && !G.bot);
+  if (fpsMeter) fpsMeter.tick(interval);
   if (document.body.dataset.state !== G.state) document.body.dataset.state = G.state;
   if (G.state === 'playing') {
     if (action('pause')) { if (input.locked) exitLock(); else pause(); }
@@ -445,10 +427,34 @@ G.perf = {
   take() { const r = { sim: this.sim / Math.max(1, this.n), render: this.render / Math.max(1, this.n), frames: this.n }; this.sim = this.render = this.n = 0; return r; },
 };
 
-// ---------- Visual effects setting ----------
-// Phones keep the colour grade but skip bloom (fill rate); the setting turns it all off.
-const isPhone = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
-function applyFx() { setEffects(save.settings.fx !== false, { bloomOn: save.settings.fx !== false && !isPhone }); }
+// ---------- Graphics settings ----------
+// Quality tier (auto/low/medium/high/ultra), the glow toggle and the FPS counter.
+let fpsMeter = null;
+function makeFpsMeter() {
+  const el = document.createElement('div');
+  el.id = 'fps';
+  document.body.appendChild(el);
+  let acc = 0, n = 0, worst = 0;
+  return {
+    el,
+    tick(ms) {
+      acc += ms; n++; worst = Math.max(worst, ms);
+      if (acc < 500) return;
+      const fps = 1000 * n / acc;
+      el.textContent = `${fps.toFixed(0)} FPS · ${(acc / n).toFixed(1)} ms · max ${worst.toFixed(0)} ms · ${quality.t.name} ${Math.round(renderScale.cur * 100)}% · ${quality.refresh} Hz`;
+      el.classList.toggle('bad', fps < quality.refresh * 0.85);
+      acc = n = worst = 0;
+    },
+  };
+}
+function applyFx() {
+  setEffects(save.settings.fx !== false);
+  const want = params.get('quality') || save.settings.quality || 'auto';
+  if (want !== quality.setting) setTier(want, { userChoice: true });
+  const showFps = save.settings.fps || params.has('fps');
+  if (showFps && !fpsMeter) fpsMeter = makeFpsMeter();
+  else if (!showFps && fpsMeter) { fpsMeter.el.remove(); fpsMeter = null; }
+}
 G.onSettings = applyFx;
 applyFx();
 
@@ -488,4 +494,4 @@ function advance(n = 1, dt = 1 / 30) {
 }
 
 // Debug / test hooks
-window.__game = { G, save, startRun, goHub, input, player, persist, beginWave, offerPerks, endRun, renderer, enemies: enemiesMod, combat: combatMod, ui, advance, camera, scene, THREE };
+window.__game = { G, save, startRun, goHub, input, player, persist, beginWave, offerPerks, endRun, renderer, enemies: enemiesMod, combat: combatMod, ui, advance, camera, scene, THREE, post, quality, setTier, renderScale };

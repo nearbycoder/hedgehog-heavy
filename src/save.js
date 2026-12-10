@@ -9,7 +9,7 @@ function defaults() {
     best: {},              // areaId -> best wave reached
     cleared: {},           // areaId -> true
     bristle: { hp: 0, speed: 0, magnet: 0, roll: 0, bounty: 0 },
-    settings: { sens: 1, sfx: 0.7, music: 0.45, shake: true, fx: true },
+    settings: { sens: 1, sfx: 0.7, music: 0.45, shake: true, fx: true, quality: 'auto', fps: false },
     seenIntro: false,
     seenEnding: false,
     lastArea: 0,
