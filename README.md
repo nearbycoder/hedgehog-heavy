@@ -107,3 +107,10 @@ http://localhost:5173/?bot=casual&speed=16&norender # sloppier player, no render
 | `scripts/gen-audio.mjs` | ElevenLabs generator for all audio |
 
 Add `?debug` to the URL to play without pointer lock (useful for automated testing).
+
+## Marketing assets
+
+The Pages site in `site/` uses footage and art made from the game itself:
+
+- **Footage:** `?capture` (with `?bot=good`) stops the game from advancing on its own and exposes `__game.advance(n, dt)`, so a recorder can step it frame by frame and get perfectly smooth 30 fps video. `G.camHook(camera, dt)` replaces the camera for cinematic shots.
+- **Character art:** `tools/studio.html` renders the real hedgehog, jelly, boss and gun models on a transparent background (`studio.render(spec)` for stills, `studio.turntable(spec, frames)` for the drag-to-spin sprite sheets).

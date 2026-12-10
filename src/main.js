@@ -402,6 +402,7 @@ let prevFrame = performance.now();
 let overlayDt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (G.capture) { last = now; return; }   // capture mode: frames advance only via __game.advance()
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
@@ -471,5 +472,20 @@ async function boot() {
 }
 boot();
 
+// Capture mode (?capture): the page stops advancing by itself and a recorder steps it frame by frame,
+// so footage is perfectly smooth regardless of how long each screenshot takes.
+// G.camHook(camera, dt) can replace the camera for cinematic shots.
+G.capture = params.has('capture');
+function advance(n = 1, dt = 1 / 30) {
+  for (let i = 0; i < n; i++) {
+    step(dt);
+    if (G.camHook && G.state === 'playing') G.camHook(camera, G.dt);
+    if (G.state === 'playing') ui.updateHud();
+    endFrame();
+  }
+  renderFrame(dt);
+  drawOverlay(G.state === 'playing' ? G.dt : 0);
+}
+
 // Debug / test hooks
-window.__game = { G, save, startRun, goHub, input, player, persist, beginWave, offerPerks, endRun, renderer, enemies: enemiesMod, combat: combatMod, ui };
+window.__game = { G, save, startRun, goHub, input, player, persist, beginWave, offerPerks, endRun, renderer, enemies: enemiesMod, combat: combatMod, ui, advance, camera, scene, THREE };
