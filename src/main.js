@@ -185,7 +185,7 @@ function updateCinematic(dt) {
   if (!b || c.t >= c.dur) {
     G.cine = null;
     ui.bossCard(null, false);
-    player.camPos.copy(camera.position);   // ease back into the follow camera
+    player.easeCameraFrom(camera.position);   // ease back into the follow camera
     return;
   }
   const k = Math.min(1, c.t / 0.9), ease = k * k * (3 - 2 * k);

@@ -33,6 +33,8 @@ export function computeGunStats(id, mods) {
 }
 
 const AA_MOUSE = { cos: 0.8, pad: 0.07 };
+// Follow-camera tuning (see updateCamera).
+const CAM = { dist: 5.4, height: 1.85, shoulder: 0.85, orbitPitch: 0.55, orbitUp: 0.9, tilt: -0.05, followXZ: 11, followY: 6 };
 const AA_STICK = { cos: 0.7, pad: 0.13 };
 
 export class Player {
@@ -50,6 +52,8 @@ export class Player {
     this.aimDir = new THREE.Vector3(0, 0, -1);
     this.aimPoint = new THREE.Vector3();
     this.camPos = new THREE.Vector3();
+    this.follow = new THREE.Vector3();
+    this.camDist = CAM.dist; this.camKick = 0; this.kickT = 0; this.camEase = 0; this.camYaw = this.yaw; this.camPitch = this.pitch;
     this.walkT = 0;
   }
 
@@ -155,42 +159,76 @@ export class Player {
 
   snapCamera() { this.updateCamera(1, true); }
 
+  // Over-the-shoulder follow camera, tuned to stay calm:
+  //  - turning follows the mouse/stick closely (a ~25 ms smoothing), while the follow point trails the player's movement
+  //    slightly (more so vertically), so dashes, rolls and hops don't yank the view
+  //  - looking up/down mostly tilts the view; the camera itself only orbits a little,
+  //    so Bristle stays in the same spot on screen
+  //  - obstacles pull the camera in quickly and let it back out slowly
+  //  - recoil and shake are small, smooth and recover by themselves
   updateCamera(dt, snap = false) {
-    const dir = _v.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    const right = _w.set(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
-    const pivot = _c.copy(this.pos).setY(this.pos.y + 1.9).addScaledVector(right, 1.0);
-    const dist = 5.0;
-    const target = _target.copy(pivot).addScaledVector(dir, -dist);
-    target.y = Math.max(0.35, target.y);
+    const f = this.follow;
+    if (snap) { f.copy(this.pos); this.camDist = CAM.dist; this.camEase = 0; }
+    else {
+      f.x = damp(f.x, this.pos.x, CAM.followXZ, dt);
+      f.z = damp(f.z, this.pos.z, CAM.followXZ, dt);
+      f.y = damp(f.y, this.pos.y, CAM.followY, dt);
+    }
+    // recoil: shots add to a target that the kick eases towards, so it rises and settles smoothly
+    this.kickT = damp(this.kickT, 0, 7, dt);
+    this.camKick = damp(this.camKick, this.kickT, 22, dt);
+    // a touch of smoothing on the look angles irons out mouse jitter (~25 ms, too short to feel as lag)
+    if (snap) { this.camYaw = this.yaw; this.camPitch = this.pitch; }
+    else {
+      this.camYaw += Math.atan2(Math.sin(this.yaw - this.camYaw), Math.cos(this.yaw - this.camYaw)) * (1 - Math.exp(-40 * dt));
+      this.camPitch = damp(this.camPitch, this.pitch, 40, dt);
+    }
+    const yaw = this.camYaw;
+    const pitch = clamp(this.camPitch + this.camKick, -0.8, 0.6);
+    // orbit pitch: a soft share of the look pitch downward, more upward so Bristle stays in frame
+    const op = pitch * (pitch > 0 ? CAM.orbitUp : CAM.orbitPitch) + CAM.tilt;
+    const orbit = _v.set(Math.sin(yaw) * Math.cos(op), Math.sin(op), Math.cos(yaw) * Math.cos(op));
+    const right = _w.set(-Math.cos(yaw), 0, Math.sin(yaw));
+    const pivot = _c.copy(f).setY(f.y + CAM.height).addScaledVector(right, CAM.shoulder);
+
     // keep the camera out of pumpkins, pots and crates
     const cols = G.world ? G.world.colliders : [];
-    const steps = 10;
-    const head = _head.set(this.pos.x, this.pos.y + 1.9, this.pos.z);
+    const steps = 12;
+    let frac = 1;
     outer: for (let i = 1; i <= steps; i++) {
       const k = i / steps;
-      const px = head.x + (target.x - head.x) * k, py = head.y + (target.y - head.y) * k, pz = head.z + (target.z - head.z) * k;
+      const px = pivot.x - orbit.x * CAM.dist * k, py = pivot.y - orbit.y * CAM.dist * k, pz = pivot.z - orbit.z * CAM.dist * k;
       for (const c of cols) {
-        const rr = c.r + 0.35;
-        if (py < c.r * 1.7 + 0.4 && (px - c.x) ** 2 + (pz - c.z) ** 2 < rr * rr) {
-          target.lerpVectors(head, target, Math.max(0.12, (i - 1) / steps));
-          break outer;
-        }
+        const rr = c.r + 0.4;
+        if (py < c.r * 1.7 + 0.4 && (px - c.x) ** 2 + (pz - c.z) ** 2 < rr * rr) { frac = Math.max(0.15, (i - 1) / steps); break outer; }
       }
     }
-    if (snap) this.camPos.copy(target);
-    else {
-      const k = 1 - Math.exp(-25 * dt);
-      this.camPos.lerp(target, k);
-    }
-    camera.position.copy(this.camPos);
-    // shake
+    const want = CAM.dist * frac;
+    this.camDist = snap ? want : damp(this.camDist, want, want < this.camDist ? 18 : 3, dt);
+    const target = _target.copy(pivot).addScaledVector(orbit, -this.camDist);
+    target.y = Math.max(0.8, target.y);   // stay above the grass
+
+    // after a cinematic, blend from where that camera ended up
+    if (this.camEase > 0.001) {
+      this.camEase = damp(this.camEase, 0, 3.5, dt);
+      camera.position.lerpVectors(target, this.camPos, this.camEase);
+    } else camera.position.copy(target);
+    this.camPos.copy(camera.position);
+
+    const lookDir = _head.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const look = _look.copy(pivot).addScaledVector(lookDir, 30);
+    // shake: smooth layered sines instead of per-frame random jumps
     if (G.shake > 0) {
-      const s = G.shake * 0.25;
-      camera.position.x += rand(-s, s); camera.position.y += rand(-s, s); camera.position.z += rand(-s, s);
+      const a = Math.min(1, G.shake) * 0.11, t = G.time * 31;
+      const ox = (Math.sin(t) + Math.sin(t * 2.37 + 1.3) * 0.5) * a;
+      const oy = (Math.sin(t * 1.21 + 2.1) + Math.sin(t * 2.71) * 0.5) * a;
+      camera.position.x += ox * right.x; camera.position.z += ox * right.z; camera.position.y += oy;
     }
-    const look = _look.copy(pivot).addScaledVector(dir, 20);
     camera.lookAt(look);
   }
+
+  /** Called when a cinematic camera hands control back. */
+  easeCameraFrom(pos) { this.camPos.copy(pos); this.camEase = 1; }
 
   computeAim() {
     // ray from camera through screen center
@@ -366,7 +404,7 @@ export class Player {
         fireGun(g, _c.clone(), aimDir.clone(), this.aimPoint);
         sfx.shoot(g.stats.kind);
         this.recoil = Math.min(1, this.recoil + (g.stats.rate > 8 ? 0.12 : 0.5));
-        this.pitch += (g.stats.rate > 8 ? 0.0015 : 0.006) * (g.id === 'thorn' ? 4 : 1);
+        this.kickT += (g.stats.rate > 8 ? 0.0025 : 0.012) * (g.id === 'thorn' ? 2.5 : 1);
         burst(_c, 0xfff1a8, 4, { speed: 4, size: 0.08, life: 0.12, up: 1, grav: 0, glow: true });
         flashBall(_c, g.stats.rate > 8 ? 0.16 : 0.26, 0xfff1a8, 0.06);
         if (g.id === 'thorn') shake(0.25);
