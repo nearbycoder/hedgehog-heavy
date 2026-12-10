@@ -164,7 +164,7 @@ export class Player {
   //    slightly (more so vertically), so dashes, rolls and hops don't yank the view
   //  - looking up/down mostly tilts the view; the camera itself only orbits a little,
   //    so Bristle stays in the same spot on screen
-  //  - obstacles pull the camera in quickly and let it back out slowly
+  //  - obstacles pull the camera in instantly and let it back out slowly
   //  - recoil and shake are small, smooth and recover by themselves
   updateCamera(dt, snap = false) {
     const f = this.follow;
@@ -204,7 +204,8 @@ export class Player {
       }
     }
     const want = CAM.dist * frac;
-    this.camDist = snap ? want : damp(this.camDist, want, want < this.camDist ? 18 : 3, dt);
+    // pull in instantly (never clip into a prop), ease back out
+    this.camDist = snap || want < this.camDist ? want : damp(this.camDist, want, 3, dt);
     const target = _target.copy(pivot).addScaledVector(orbit, -this.camDist);
     target.y = Math.max(0.8, target.y);   // stay above the grass
 
